@@ -27,20 +27,15 @@ depends() {
 	return 0
 }
 
-rewrite_identity() {
+install() {
 	local release="${initdir}/usr/lib/initrd-release" host name
 	[[ -f "$release" ]] || return 0
 	host="$(sed -n 's/^DEFAULT_HOSTNAME=//p' "${dracutsysrootdir-}/usr/lib/os-release" | tail -n 1 | tr -d "\"'")"
 	[[ -n "$host" ]] || return 0
 	name="${host^}"
-	# Delete then append, not substitute: Debian's initrd-release can lack
-	# PRETTY_NAME (and NAME) entirely, and a substitution of a missing line is a
-	# silent no-op (canary flounder:xfce, PRETTY_NAME='' after the build).
+	# Delete then append: Debian's dracut writes no PRETTY_NAME line, so a
+	# substitution alone left it empty (canary flounder:xfce, PR #4989).
 	sed -i -e '/^NAME=/d' -e '/^PRETTY_NAME=/d' -e '/^DEFAULT_HOSTNAME=/d' "$release"
-	printf 'NAME="%s"\nPRETTY_NAME="%s (Initramfs)"\nDEFAULT_HOSTNAME="%s"\n' \
-		"$name" "$name" "$host" >>"$release"
-}
-
-install() {
-	rewrite_identity
+	printf 'NAME="%s"\nPRETTY_NAME="%s (Initramfs)"\n' "$name" "$name" >>"$release"
+	printf 'DEFAULT_HOSTNAME="%s"\n' "$host" >>"$release"
 }
